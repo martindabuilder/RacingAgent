@@ -9,8 +9,8 @@ from stable_baselines3.common.vec_env import SubprocVecEnv
 
 TRACK_NAMES = ["yas_marina", "hockenheim", "sochi", "sepang", "monza",]
 
-TOTAL_TIMESTEPS = 5_000_000 #4m. secondary retrain
-MAX_EPISODE_STEPS = 32000
+TOTAL_TIMESTEPS = 8_000_000
+MAX_EPISODE_STEPS = 48000
 MODEL_NAME = "ppo_racing_agent"
 CHECKPOINT_FREQUENCY = 100_000
 PROGRESS_FREQUENCY = 10_000
