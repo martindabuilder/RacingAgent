@@ -125,20 +125,9 @@ class YasMarinaSimulator(ShowBase):
         bake_vertex_lighting(self.grandstands.root, self.light_field, up=False)
 
     
-        self.vehicle = F1Vehicle(
-            self.render,
-            self.loader,
-            self.track
-        )
-
+        self.vehicle = F1Vehicle(self.render, self.loader, self.track)
         start_position = self.track.centerline[0]
-
-        self.vehicle.set_position(
-            float(start_position[0]),
-            float(start_position[1]),
-            0.2
-        )
-
+        self.vehicle.set_position(float(start_position[0]), float(start_position[1]), 0.2)
         start_heading = self.track.get_heading(0)
 
         self.vehicle.set_rotation(start_heading)
@@ -149,29 +138,15 @@ class YasMarinaSimulator(ShowBase):
         from stable_baselines3 import PPO
 
         if not MODEL_PATH.exists():
-            raise FileNotFoundError(
-                f"Trained model not found: {MODEL_PATH}"
-            )
+            raise FileNotFoundError(f"Trained model not found: {MODEL_PATH}")
 
         print("[PPO] Loading trained model...")
 
-        self.model = PPO.load(
-            str(MODEL_PATH),
-            device="cpu"
-        )
+        self.model = PPO.load(str(MODEL_PATH), device="cpu")
+        print("[PPO] Trained model loaded successfully.")
 
-        print(
-            "[PPO] Trained model loaded successfully."
-        )
-
-        self.env = RacingEnv(
-            track=self.track,
-            max_episode_steps=12000,
-            start_speed=0.0
-        )
-
+        self.env = RacingEnv(track=self.track, max_episode_steps=12000, start_speed=0.0)
         self.observation, self.info = self.env.reset()
-
         self.simulation_accumulator = 0.0
 
         self.previous_position = None
@@ -185,10 +160,12 @@ class YasMarinaSimulator(ShowBase):
         self.completed_laps = 0
         self.last_reward = 0.0
 
-        self.last_action = np.zeros(
-            self.model.action_space.shape,
-            dtype=np.float32
-        )
+        # Lap timing
+        self.lap_time = 0.0
+        self.lap_steps = 0
+        self.best_lap_time = None
+
+        self.last_action = np.zeros(self.model.action_space.shape, dtype=np.float32)
 
         initial_state = self.env.controller.get_state()
         self.vehicle.set_steering_angle(initial_state["steering_angle"])
@@ -201,20 +178,12 @@ class YasMarinaSimulator(ShowBase):
         self.update_camera(1.0)
         self.update_f1_hud()
 
-        self.taskMgr.add(
-            self.update_agent,
-            "update_agent"
-        )
+        self.taskMgr.add(self.update_agent, "update_agent")
 
         print("[PPO] Autonomous driving started.")
 
 
-    def create_hud_text(self, text, pos,
-        scale,
-        color,
-        align=TextNode.ACenter
-    ):
-
+    def create_hud_text(self, text, pos,scale, color, align=TextNode.ACenter):
         return OnscreenText(
             text=text,
             pos=pos,
@@ -233,11 +202,7 @@ class YasMarinaSimulator(ShowBase):
         height = 160
         radius = 28
 
-        image = PNMImage(
-            width,
-            height,
-            4
-        )
+        image = PNMImage(width, height, 4)
 
         image.fill(0.012, 0.020, 0.035)
         image.alphaFill(0.0)
@@ -245,15 +210,8 @@ class YasMarinaSimulator(ShowBase):
         for y in range(height):
             for x in range(width):
 
-                nearest_x = min(
-                    max(x, radius),
-                    width - radius - 1
-                )
-
-                nearest_y = min(
-                    max(y, radius),
-                    height - radius - 1
-                )
+                nearest_x = min(max(x, radius),  width - radius - 1)
+                nearest_y = min(max(y, radius),height - radius - 1)
 
                 dx = x - nearest_x
                 dy = y - nearest_y
@@ -263,21 +221,8 @@ class YasMarinaSimulator(ShowBase):
                     <= radius * radius
                 )
 
-                if (
-                    inside
-                    or (
-                        radius <= x < width - radius
-                        or radius <= y < height - radius
-                    )
-                ):
-                    image.setXelA(
-                        x,
-                        y,
-                        0.012,
-                        0.020,
-                        0.035,
-                        0.90
-                    )
+                if (inside or (radius <= x < width - radius or radius <= y < height - radius)):
+                    image.setXelA(x, y, 0.012, 0.020, 0.035, 0.90)
 
         texture = Texture("rounded_telemetry_panel")
         texture.load(image)
@@ -291,25 +236,63 @@ class YasMarinaSimulator(ShowBase):
     def setup_reward_hud(self):
 
         self.reward_last_hud = self.create_hud_text(
-            text="LAST  +0.00",
+            text="LAST       +0.00",
             pos=(-1.68, 0.925),
-            scale=0.032,
+            scale=0.030,
             color=(0.20, 1.0, 0.42, 1.0),
             align=TextNode.ALeft
         )
 
         self.reward_total_hud = self.create_hud_text(
-            text="TOTAL  +0.00",
-            pos=(-1.68, 0.865),
-            scale=0.032,
+            text="TOTAL      +0.00",
+            pos=(-1.68, 0.875),
+            scale=0.030,
             color=(0.0, 0.82, 0.95, 1.0),
             align=TextNode.ALeft
         )
 
-        self.reward_last_hud.setBin("fixed", 20)
-        self.reward_total_hud.setBin("fixed", 20)
+        self.lap_time_hud = self.create_hud_text(
+            text="LAP TIME   00:00.000",
+            pos=(-1.68, 0.810),
+            scale=0.030,
+            color=(1.0, 0.85, 0.25, 1.0),
+            align=TextNode.ALeft
+        )
+
+        self.lap_steps_hud = self.create_hud_text(
+            text="LAP STEPS  0",
+            pos=(-1.68, 0.760),
+            scale=0.030,
+            color=(0.75, 0.82, 0.92, 1.0),
+            align=TextNode.ALeft
+        )
+
+        self.best_lap_hud = self.create_hud_text(
+            text="BEST LAP   --:--.---",
+            pos=(-1.68, 0.710),
+            scale=0.030,
+            color=(0.20, 0.95, 0.85, 1.0),
+            align=TextNode.ALeft
+        )
+
+        for hud in (
+            self.reward_last_hud,
+            self.reward_total_hud,
+            self.lap_time_hud,
+            self.lap_steps_hud,
+            self.best_lap_hud
+        ):
+            hud.setBin("fixed", 20)
 
         self.update_reward_hud()
+
+    @staticmethod
+    def format_lap_time(seconds):
+
+        minutes = int(seconds // 60)
+        remaining_seconds = seconds % 60
+
+        return f"{minutes:02d}:{remaining_seconds:06.3f}"
 
     def update_reward_hud(self):
 
@@ -317,7 +300,6 @@ class YasMarinaSimulator(ShowBase):
         total = self.total_reward
 
         # Last step reward color
-
         if reward > 0.000001:
             last_color = (0.20, 1.0, 0.42, 1.0)
             last_text = f"+{reward:.2f}"
@@ -331,20 +313,32 @@ class YasMarinaSimulator(ShowBase):
             last_text = "0.00"
 
         # Total episode reward
-
-        if total >= 0:
-            total_text = f"+{total:,.2f}"
-        else:
-            total_text = f"{total:,.2f}"
+        total_text = f"{total:+,.2f}"
 
         self.reward_last_hud.setText(
-            f"LAST  {last_text}"
+            f"LAST       {last_text}"
         )
-
         self.reward_last_hud.setFg(last_color)
 
         self.reward_total_hud.setText(
-            f"TOTAL  {total_text}"
+            f"TOTAL      {total_text}"
+        )
+
+        self.lap_time_hud.setText(
+            f"LAP TIME   {self.format_lap_time(self.lap_time)}"
+        )
+
+        self.lap_steps_hud.setText(
+            f"LAP STEPS  {self.lap_steps:,}"
+        )
+
+        if self.best_lap_time is not None:
+            best_text = self.format_lap_time(self.best_lap_time)
+        else:
+            best_text = "--:--.---"
+
+        self.best_lap_hud.setText(
+            f"BEST LAP   {best_text}"
         )
 
     def setup_f1_hud(self):
@@ -661,33 +655,23 @@ class YasMarinaSimulator(ShowBase):
         )
 
     def reset_agent(self):
-
         self.observation, self.info = self.env.reset()
-
         self.total_reward = 0.0
         self.last_reward = 0.0
 
-        self.last_action = np.zeros(
-            self.model.action_space.shape,
-            dtype=np.float32
-        )
+        self.lap_time = 0.0
+        self.lap_steps = 0
 
+        self.last_action = np.zeros(self.model.action_space.shape, dtype=np.float32)
         self.update_interpolation_state()
 
         state = self.env.controller.get_state()
 
-        self.vehicle.set_steering_angle(
-            state["steering_angle"]
-        )
+        self.vehicle.set_steering_angle(state["steering_angle"])
 
     def update_agent(self, task):
-
         frame_dt = ClockObject.getGlobalClock().getDt()
-
-        frame_dt = max(
-            0.0,
-            min(frame_dt, MAX_FRAME_DT)
-        )
+        frame_dt = max(0.0, min(frame_dt, MAX_FRAME_DT))
 
         self.simulation_accumulator += frame_dt
 
@@ -696,17 +680,12 @@ class YasMarinaSimulator(ShowBase):
 
         steps_this_frame = 0
 
-        while (
-            self.simulation_accumulator >= SIMULATION_DT
-            and steps_this_frame < MAX_STEPS_PER_FRAME
-        ):
+        while (self.simulation_accumulator >= SIMULATION_DT and steps_this_frame < MAX_STEPS_PER_FRAME):
 
             self.previous_position = self.current_position
             self.previous_heading = self.current_heading
 
-            action = self.predict_action(
-                self.observation
-            )
+            action = self.predict_action(self.observation)
 
             self.last_action = np.asarray(action, dtype=np.float32).copy()
 
@@ -715,6 +694,10 @@ class YasMarinaSimulator(ShowBase):
             self.last_reward = float(reward)
             self.total_reward += self.last_reward
             self.total_steps += 1
+
+            # Lap time is based on simulation time, not render frame time.
+            self.lap_time += SIMULATION_DT
+            self.lap_steps += 1
 
             state = self.env.controller.get_state()
 
@@ -730,7 +713,22 @@ class YasMarinaSimulator(ShowBase):
             if terminated or truncated:
                 if info.get("lap_completed", False):
                     self.completed_laps += 1
-                    print(f"[PPO] Lap completed: {self.completed_laps}")
+
+                    completed_time = self.lap_time
+                    completed_steps = self.lap_steps
+
+                    if (
+                        self.best_lap_time is None
+                        or completed_time < self.best_lap_time
+                    ):
+                        self.best_lap_time = completed_time
+
+                    print(
+                        f"[PPO] Lap {self.completed_laps} completed | "
+                        f"Time: {self.format_lap_time(completed_time)} | "
+                        f"Steps: {completed_steps} | "
+                        f"Best: {self.format_lap_time(self.best_lap_time)}"
+                    )
 
                 print(f"[PPO] Episode finished | Steps: {self.total_steps} | Reward: {self.total_reward:.2f}")
                 self.reset_agent()

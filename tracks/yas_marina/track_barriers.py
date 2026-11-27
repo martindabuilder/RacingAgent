@@ -16,6 +16,8 @@ class TrackBarriers:
 
         # Distance from asphalt edge to inner wall face.
         self.clearance = 15.0
+
+        self.right_clearance_multiplier = 4.0
         self.curb_width = 0.8
 
         self.wall_width = 0.45
@@ -119,23 +121,14 @@ class TrackBarriers:
 
  
     def _get_offset_ring(self, side):
-
         width = self._get_side_width(side)
+        clearance = self.clearance
 
-        offset_distance = (
-            width
-            + self.curb_width
-            + self.clearance
-            + self.wall_width / 2.0
-        )
+        if side == "right":
+            clearance *= self.right_clearance_multiplier
 
-        buffered = self.center_line.buffer(
-            offset_distance,
-            quad_segs=self.round_resolution,
-            cap_style="round",
-            join_style="round",
-            mitre_limit=2.0
-        )
+        offset_distance = (width + self.curb_width + clearance + self.wall_width / 2.0)
+        buffered = self.center_line.buffer(offset_distance, quad_segs=self.round_resolution, cap_style="round", join_style="round", mitre_limit=2.0)
 
         if buffered.is_empty:
             raise RuntimeError(
