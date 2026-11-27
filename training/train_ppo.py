@@ -5,16 +5,17 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import (BaseCallback, CheckpointCallback, CallbackList,)
 from stable_baselines3.common.monitor import Monitor
 from environment.racing_env import RacingEnv
+from stable_baselines3.common.vec_env import SubprocVecEnv
 
-
-TRACK_NAMES = ["yas_marina", "hockenheim", "sochi", "sepang", "monza", "sao_paulo", "shanghai",]
+TRACK_NAMES = ["yas_marina", "hockenheim", "sochi", "sepang", "monza",]
 
 TOTAL_TIMESTEPS = 5_000_000 #4m. secondary retrain
-MAX_EPISODE_STEPS = 24000
+MAX_EPISODE_STEPS = 32000
 MODEL_NAME = "ppo_racing_agent"
 CHECKPOINT_FREQUENCY = 100_000
 PROGRESS_FREQUENCY = 10_000
 RANDOM_SEED = 42
+N_ENVS = 6
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 TRAINING_DIR = PROJECT_DIR / "training"
@@ -81,11 +82,31 @@ class TrainingProgressCallback(BaseCallback):
         print("\n")
 
 
-def create_training_environment():
-    env = RacingEnv(track_names=TRACK_NAMES, max_episode_steps=MAX_EPISODE_STEPS, start_speed=0.0,)
-    env = Monitor(env)
-    return env
+def make_env(rank):
 
+    def _init():
+
+        env = RacingEnv(
+            track_names=TRACK_NAMES,
+            max_episode_steps=MAX_EPISODE_STEPS,
+            start_speed=0.0,
+        )
+
+        env = Monitor(env)
+
+        return env
+
+    return _init
+
+
+def create_training_environment():
+
+    env = SubprocVecEnv(
+        [make_env(i) for i in range(N_ENVS)],
+        start_method="spawn"
+    )
+
+    return env
 
 def load_or_create_model(env):
     model_path = MODELS_DIR / f"{MODEL_NAME}.zip"
@@ -113,7 +134,7 @@ def load_or_create_model(env):
         policy="MlpPolicy",
         env=env,
         learning_rate=2.5e-4,
-        n_steps=4096,
+        n_steps=2048,
         batch_size=256,
         n_epochs=10,
         gamma=0.99,
@@ -122,7 +143,12 @@ def load_or_create_model(env):
         ent_coef=0.005,
         vf_coef=0.5,
         max_grad_norm=0.5,
-        policy_kwargs={"net_arch": {"pi": [256, 256], "vf": [256, 256],}},
+        policy_kwargs={
+            "net_arch": {
+                "pi": [256, 256],
+                "vf": [256, 256],
+            }
+        },
         verbose=1,
         tensorboard_log=str(TENSORBOARD_DIR),
         device="auto",
@@ -143,7 +169,11 @@ def main():
     try:
         model, resume_training = load_or_create_model(env)
         print(f"\nTraining device: {model.device}")
-        checkpoint_callback = CheckpointCallback(save_freq=CHECKPOINT_FREQUENCY, save_path=str(CHECKPOINTS_DIR), name_prefix=MODEL_NAME,)
+        checkpoint_callback = CheckpointCallback(
+            save_freq=max(CHECKPOINT_FREQUENCY // N_ENVS, 1),
+            save_path=str(CHECKPOINTS_DIR),
+            name_prefix=MODEL_NAME,
+        )
 
         progress_callback = TrainingProgressCallback(total_timesteps=TOTAL_TIMESTEPS, report_frequency=PROGRESS_FREQUENCY,)
         callback = CallbackList([checkpoint_callback, progress_callback,])
