@@ -14,15 +14,10 @@ class TrackMarkings:
 
         self.white = (0.62, 0.62, 0.58, 1.0)
         self.yellow = (0.62, 0.50, 0.08, 1.0)
-
-        # DRS signs: white background, black text
-        self.drs_color = (1.0, 1.0, 1.0, 1.0)
-        self.drs_text_color = (0.01, 0.01, 0.01, 1.0)
-
     
         self.edge_line_width = 0.16
 
-     
+    
         self.start_progress = 0.0
         self.grid_forward_offset = 10.0
         self.finish_line_length = 0.85
@@ -41,47 +36,19 @@ class TrackMarkings:
         self.grid_first_row_offset = 3.0
         self.grid_stagger = 1.5
 
-   
-        self.drs_zones = [
-            {
-                "detection": 900.0,
-                "activation": 1250.0
-            },
-            {
-                "detection": 3200.0,
-                "activation": 3500.0
-            }
-        ]
-
-    
-        self.drs_sign_width = 3.0
-        self.drs_sign_height = 3.0
-        self.drs_sign_depth = 0.25
-
-        self.drs_sign_offset = 3.5
-        self.drs_sign_bottom_offset = 0.1
-
         self.corner_positions = []
 
 
     def create(self):
-
         self.clear()
-
-        self.root = self.render.attachNewNode(
-            "yas_marina_track_markings"
-        )
-
+        self.root = self.render.attachNewNode("yas_marina_track_markings")
         self._create_edge_lines()
         self._create_start_finish_line()
         self._create_starting_grid()
-        self._create_drs_markings()
         self._create_corner_markings()
-
         return self.root
 
     def clear(self):
-
         if self.root is not None:
             self.root.removeNode()
             self.root = None
@@ -418,11 +385,7 @@ class TrackMarkings:
         )
 
     def _create_starting_grid(self):
-
-        new_start_progress = (
-            self.start_progress
-            + self.grid_forward_offset
-        )
+        new_start_progress = (self.start_progress + self.grid_forward_offset)
 
         for slot in range(self.grid_slots):
 
@@ -475,279 +438,22 @@ class TrackMarkings:
             )
 
  
-    def _create_drs_markings(self):
-
-        print("\n========== DRS SIGNS ==========")
-
-        for index, zone in enumerate(self.drs_zones):
-
-            detection = float(zone["detection"])
-            activation = float(zone["activation"])
-
-            print(
-                f"DRS Zone {index + 1}: "
-                f"Detection = {detection:.2f} m, "
-                f"Activation = {activation:.2f} m"
-            )
-
-            self._create_drs_marker(
-                detection,
-                f"drs_detection_{index + 1}"
-            )
-
-            self._create_drs_marker(
-                activation,
-                f"drs_activation_{index + 1}"
-            )
-
-    def _create_drs_marker(self, progress, name):
-
-        sample = self._get_track_sample(progress)
-
-        center = sample["position"]
-        direction = sample["direction"]
-        normal = sample["normal"]
-
-        elevation = sample["elevation"]
-
-        width_left = sample["width_left"]
-        width_right = sample["width_right"]
-
-        left_position = (
-            center
-            + normal * (
-                width_left + self.drs_sign_offset
-            )
-        )
-
-        right_position = (
-            center
-            - normal * (
-                width_right + self.drs_sign_offset
-            )
-        )
-
-        self._create_drs_sign(
-            name=f"{name}_left",
-            position=left_position,
-            direction=direction,
-            elevation=elevation
-        )
-
-        self._create_drs_sign(
-            name=f"{name}_right",
-            position=right_position,
-            direction=direction,
-            elevation=elevation
-        )
-
-    def _create_drs_sign(
-        self,
-        name,
-        position,
-        direction,
-        elevation
-    ):
-
-        width = self.drs_sign_width
-        height = self.drs_sign_height
-        depth = self.drs_sign_depth
-
-        forward = direction.copy()
-        forward /= np.linalg.norm(forward)
-
-        horizontal = np.array([
-            -forward[1],
-            forward[0]
-        ])
-
-        bottom_z = elevation + self.drs_sign_bottom_offset
-        top_z = bottom_z + height
-
-        half_width = width * 0.5
-        half_depth = depth * 0.5
-
-        front_center = position + forward * half_depth
-        back_center = position - forward * half_depth
-
-        front_corners = [
-            (
-                front_center[0] - horizontal[0] * half_width,
-                front_center[1] - horizontal[1] * half_width,
-                bottom_z
-            ),
-            (
-                front_center[0] + horizontal[0] * half_width,
-                front_center[1] + horizontal[1] * half_width,
-                bottom_z
-            ),
-            (
-                front_center[0] + horizontal[0] * half_width,
-                front_center[1] + horizontal[1] * half_width,
-                top_z
-            ),
-            (
-                front_center[0] - horizontal[0] * half_width,
-                front_center[1] - horizontal[1] * half_width,
-                top_z
-            )
-        ]
-
-        back_corners = [
-            (
-                back_center[0] - horizontal[0] * half_width,
-                back_center[1] - horizontal[1] * half_width,
-                bottom_z
-            ),
-            (
-                back_center[0] + horizontal[0] * half_width,
-                back_center[1] + horizontal[1] * half_width,
-                bottom_z
-            ),
-            (
-                back_center[0] + horizontal[0] * half_width,
-                back_center[1] + horizontal[1] * half_width,
-                top_z
-            ),
-            (
-                back_center[0] - horizontal[0] * half_width,
-                back_center[1] - horizontal[1] * half_width,
-                top_z
-            )
-        ]
-
-        # Matte white sign material
-        color = (0.72, 0.72, 0.72, 1.0)
-
-        # Front
-        front_node = self._create_quad(
-            f"{name}_front",
-            front_corners,
-            color
-        )
-
-        # Back
-        back_node = self._create_quad(
-            f"{name}_back",
-            back_corners,
-            color
-        )
-
-        # Sides
-        for i in range(4):
-
-            next_i = (i + 1) % 4
-
-            side_node = self._create_quad(
-                f"{name}_side_{i}",
-                [
-                    front_corners[i],
-                    front_corners[next_i],
-                    back_corners[next_i],
-                    back_corners[i]
-                ],
-                color
-            )
-
-            side_node.setLightOff(1)
-            side_node.setShaderOff(1)
-            side_node.setTextureOff(1)
-
-        # Disable lighting, shaders and textures on the sign body.
-        for node in (front_node, back_node):
-            node.setLightOff(1)
-            node.setShaderOff(1)
-            node.setTextureOff(1)
-
-   
-        text_node = TextNode(f"{name}_text")
-
-        text_node.setText("DRS")
-        text_node.setTextColor(*self.drs_text_color)
-        text_node.setAlign(TextNode.ACenter)
-        text_node.setTextScale(1.5)
-
-        text_path = self.root.attachNewNode(text_node)
-
-        # Text goes on the side facing the approaching cars (back_center).
-        text_position = back_center - forward * 0.04
-
-        text_path.setPos(
-            float(text_position[0]),
-            float(text_position[1]),
-            float(bottom_z + height * 0.32)
-        )
-
-        # Text face (-Y at H=0) must point toward -forward.
-        heading = np.degrees(
-            np.arctan2(-forward[0], forward[1])
-        )
-
-        text_path.setHpr(float(heading), 0.0, 0.0)
-
-        text_path.setLightOff(1)
-        text_path.setShaderOff(1)
-        text_path.setTwoSided(True)
-
-        # Positive depth offset = closer to the camera.
-        text_path.setDepthOffset(2)
-        text_path.setBin("fixed", 10)
-
-   
     def _create_corner_markings(self):
-
-        for corner_number, progress in enumerate(
-            self.corner_positions,
-            start=1
-        ):
-
+        for corner_number, progress in enumerate(self.corner_positions, start=1):
             sample = self._get_track_sample(progress)
-
             center = sample["position"]
             normal = sample["normal"]
+            position = (center + normal * (sample["width_left"] + 1.5))
+            z = (sample["elevation"] + self.marking_height + self.z_offset * 5.0)
+            self._create_corner_number(corner_number, position, z)
 
-            position = (
-                center
-                + normal * (
-                    sample["width_left"] + 1.5
-                )
-            )
-
-            z = (
-                sample["elevation"]
-                + self.marking_height
-                + self.z_offset * 5.0
-            )
-
-            self._create_corner_number(
-                corner_number,
-                position,
-                z
-            )
-
-    def _create_corner_number(
-        self,
-        number,
-        position,
-        z
-    ):
-
-        text_node = TextNode(
-            f"corner_number_{number}"
-        )
-
+    def _create_corner_number(self, number, position, z):
+        text_node = TextNode(f"corner_number_{number}")
         text_node.setText(str(number))
         text_node.setTextColor(*self.white)
         text_node.setAlign(TextNode.ACenter)
         text_node.setTextScale(2.5)
-
         node = self.root.attachNewNode(text_node)
-
-        node.setPos(
-            float(position[0]),
-            float(position[1]),
-            float(z)
-        )
-
+        node.setPos(float(position[0]), float(position[1]), float(z))
         node.setHpr(0, -90, 0)
         node.setLightOff(1)
