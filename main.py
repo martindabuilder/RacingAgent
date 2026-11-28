@@ -445,14 +445,8 @@ class YasMarinaSimulator(ShowBase):
         ).flatten()
 
         if len(action) >= 3:
-
-            throttle = float(
-                np.clip(action[1], 0.0, 1.0)
-            )
-
-            brake = float(
-                np.clip(action[2], 0.0, 1.0)
-            )
+            throttle = float(np.clip(action[1], 0.0, 1.0))
+            brake = float(np.clip(action[2], 0.0, 1.0))
 
         else:
             throttle = 0.0
@@ -461,22 +455,11 @@ class YasMarinaSimulator(ShowBase):
         return throttle, brake
 
     def update_f1_hud(self):
-
         state = self.env.controller.get_state()
-
-        speed_ms = max(
-            0.0,
-            float(state["speed"])
-        )
-
+        speed_ms = max(0.0, float(state["speed"]))
         speed_kmh = speed_ms * 3.6
-
-        steering_deg = math.degrees(
-            float(state["steering_angle"])
-        )
-
+        steering_deg = math.degrees(float(state["steering_angle"]))
         throttle, brake = self.get_control_values(state)
-
 
         if speed_kmh < 5:
             gear = "N"
@@ -499,109 +482,44 @@ class YasMarinaSimulator(ShowBase):
         self.steering_hud.setText(f"{steering_deg:+.1f}°")
 
     def predict_action(self, observation):
-
-        observation = np.asarray(
-            observation,
-            dtype=np.float32
-        )
-
-        observation_tensor = (
-            self.model.policy.obs_to_tensor(
-                observation
-            )[0]
-        )
+        observation = np.asarray(observation, dtype=np.float32)
+        observation_tensor = (self.model.policy.obs_to_tensor(observation)[0])
 
         with torch.inference_mode():
-
-            actions = self.model.policy(
-                observation_tensor,
-                deterministic=True
-            )[0]
+            actions = self.model.policy(observation_tensor, deterministic=True)[0]
 
         actions = actions.cpu().numpy()
 
         if self.model.policy.squash_output:
-
-            actions = self.model.policy.unscale_action(
-                actions
-            )
+            actions = self.model.policy.unscale_action(actions)
 
         else:
+            actions = np.clip(actions, self.model.action_space.low, self.model.action_space.high)
 
-            actions = np.clip(
-                actions,
-                self.model.action_space.low,
-                self.model.action_space.high
-            )
-
-        return actions.reshape(
-            self.model.action_space.shape
-        )
+        return actions.reshape(self.model.action_space.shape)
 
     def get_vehicle_state(self):
-
         state = self.env.controller.get_state()
-
-        return (
-            float(state["x"]),
-            float(state["y"]),
-            float(state["heading_deg"])
-        )
+        return (float(state["x"]), float(state["y"]), float(state["heading_deg"]))
 
     def update_interpolation_state(self):
-
-        position_x, position_y, heading = (
-            self.get_vehicle_state()
-        )
-
-        self.previous_position = (
-            position_x,
-            position_y
-        )
-
-        self.current_position = (
-            position_x,
-            position_y
-        )
-
+        position_x, position_y, heading = (self.get_vehicle_state())
+        self.previous_position = (position_x, position_y)
+        self.current_position = (position_x, position_y)
         self.previous_heading = heading
         self.current_heading = heading
 
     def update_vehicle_visuals(self, alpha=1.0, dt=0.0):
-
         if self.previous_position is None:
             self.update_interpolation_state()
 
         alpha = float(np.clip(alpha, 0.0, 1.0))
 
-        x = (
-            self.previous_position[0]
-            + (
-                self.current_position[0]
-                - self.previous_position[0]
-            ) * alpha
-        )
+        x = (self.previous_position[0] + (self.current_position[0] - self.previous_position[0]) * alpha)
+        y = (self.previous_position[1] + (self.current_position[1] - self.previous_position[1]) * alpha)
 
-        y = (
-            self.previous_position[1]
-            + (
-                self.current_position[1]
-                - self.previous_position[1]
-            ) * alpha
-        )
-
-        heading_difference = (
-            (
-                self.current_heading
-                - self.previous_heading
-                + 180.0
-            ) % 360.0
-        ) - 180.0
-
-        heading = (
-            self.previous_heading
-            + heading_difference * alpha
-        )
+        heading_difference = ((self.current_heading - self.previous_heading + 180.0) % 360.0) - 180.0
+        heading = (self.previous_heading + heading_difference * alpha)
 
         self.vehicle.set_position(x, y, 0.2)
         self.vehicle.set_rotation(heading)
@@ -610,51 +528,24 @@ class YasMarinaSimulator(ShowBase):
 
         self.vehicle.set_speed(state["speed"])
         self.vehicle.update_wheel_rotation(dt)
-
-        self.vehicle.set_steering_angle(
-            state["steering_angle"]
-        )
+        self.vehicle.set_steering_angle(state["steering_angle"])
 
         self.track_lighting.update(x, y)
         self.blob_shadow.follow(self.vehicle.car)
 
     def update_camera(self, dt):
-
-        car_position = self.vehicle.car.getPos(
-            self.render
-        )
-
-        forward = self.vehicle.model.getQuat(
-            self.render
-        ).getForward()
-
+        car_position = self.vehicle.car.getPos(self.render)
+        forward = self.vehicle.model.getQuat(self.render).getForward()
         forward.setZ(0)
         forward = -forward
 
         if forward.lengthSquared() > 0.000001:
             forward.normalize()
 
-        camera_position = (
-            car_position
-            - forward * CAMERA_DISTANCE
-            + Vec3(0, 0, CAMERA_HEIGHT)
-        )
-
-        look_position = (
-            car_position
-            + forward * CAMERA_LOOK_AHEAD
-            + Vec3(0, 0, 1.0)
-        )
-
-        self.camera.setPos(
-            self.render,
-            camera_position
-        )
-
-        self.camera.lookAt(
-            self.render,
-            look_position
-        )
+        camera_position = (car_position - forward * CAMERA_DISTANCE + Vec3(0, 0, CAMERA_HEIGHT))
+        look_position = (car_position + forward * CAMERA_LOOK_AHEAD + Vec3(0, 0, 1.0))
+        self.camera.setPos(self.render, camera_position)
+        self.camera.lookAt(self.render, look_position)
 
     def reset_agent(self):
         self.observation, self.info = self.env.reset()
@@ -719,18 +610,10 @@ class YasMarinaSimulator(ShowBase):
                     completed_time = self.lap_time
                     completed_steps = self.lap_steps
 
-                    if (
-                        self.best_lap_time is None
-                        or completed_time < self.best_lap_time
-                    ):
+                    if (self.best_lap_time is None or completed_time < self.best_lap_time):
                         self.best_lap_time = completed_time
 
-                    print(
-                        f"[PPO] Lap {self.completed_laps} completed | "
-                        f"Time: {self.format_lap_time(completed_time)} | "
-                        f"Steps: {completed_steps} | "
-                        f"Best: {self.format_lap_time(self.best_lap_time)}"
-                    )
+                    print(f"[PPO] Lap {self.completed_laps} completed | Time: {self.format_lap_time(completed_time)} | Steps: {completed_steps} | Best: {self.format_lap_time(self.best_lap_time)}")
 
                 print(f"[PPO] Episode finished | Steps: {self.total_steps} | Reward: {self.total_reward:.2f}")
                 self.reset_agent()
