@@ -24,14 +24,17 @@ class F1Vehicle:
 
         self.car = self.render.attachNewNode("f1_car")
 
-        model_path = "assets/models/2020_f1_mercedes-benz_w11.glb"
+        model_path = "assets/models/alpine_a480_le_mans_hypercar__www.vecarz.com.glb"
         self.model = self.loader.loadModel(model_path)
 
         if self.model.isEmpty():
             raise RuntimeError(f"Could not load vehicle model: {model_path}")
 
         self.model.reparentTo(self.car)
-        self.model.setScale(1.3)
+
+        #if i want to use the lemans hypercar scale should be 0.05
+        # 2.0 if i want to use the 2023 RB19, 1.0 if i want to use the w11
+        self.model.setScale(0.05) 
         self.model.setH(-270)
 
         bounds = self.model.getTightBounds(self.car)
@@ -71,7 +74,7 @@ class F1Vehicle:
 
                 if "ext_44" in material_name:
                     material.setSpecular(Vec4(1, 1, 1, 1))
-                    material.setShininess(180)
+                    material.setShininess(220)
 
                 elif "wheel" in material_name:
                     material.setSpecular(Vec4(0.95, 0.95, 0.95, 1))
