@@ -1,6 +1,6 @@
 import math
-from panda3d.core import (NodePath, Vec3, Vec4, Material, MaterialAttrib)
 from environment.track_geometry import TrackGeometry
+from panda3d.core import (NodePath, Vec3, Vec4, Material, MaterialAttrib, PointLight)
 
 class F1Vehicle:
     def __init__(self, render: NodePath, loader, track_geometry: TrackGeometry = None):
@@ -34,13 +34,14 @@ class F1Vehicle:
 
         #if i want to use the lemans hypercar scale should be 0.05
         # 2.0 if i want to use the 2023 RB19, 1.0 if i want to use the w11
-        self.model.setScale(0.05) 
-        self.model.setH(-270)
+        #setH = -270
+        self.model.setScale(0.04) 
+        self.model.setH(-270) 
 
         bounds = self.model.getTightBounds(self.car)
 
         if bounds is None:
-            raise RuntimeError("Could not calculate Mercedes model bounds.")
+            raise RuntimeError("Could not calculate model bounds.")
 
         minimum, maximum = bounds
         center_x = (minimum.x + maximum.x) / 2.0
@@ -49,6 +50,16 @@ class F1Vehicle:
 
         self._apply_visual_materials()
         self._setup_wheels()
+
+        # Soft fill light for Alpine A480
+        car_fill_light = PointLight("car_fill_light")
+        car_fill_light.setColor(Vec4(0.85, 0.78, 0.68, 1.0))
+        car_fill_light.setAttenuation(Vec3(1.0, 0.001, 0.00001))
+
+        self.car_fill_light = self.render.attachNewNode(car_fill_light)
+        self.render.setLight(self.car_fill_light)
+
+        self.model.setColorScale(1.30, 1.30, 1.30, 1.0)
 
     def _apply_visual_materials(self):
         geom_nodes = self.model.findAllMatches("**/+GeomNode")
@@ -73,28 +84,28 @@ class F1Vehicle:
                 material = Material(original_material)
 
                 if "ext_44" in material_name:
-                    material.setSpecular(Vec4(1, 1, 1, 1))
-                    material.setShininess(220)
+                    material.setSpecular(Vec4(0.9, 0.9, 0.9, 1))
+                    material.setShininess(100)
 
                 elif "wheel" in material_name:
-                    material.setSpecular(Vec4(0.95, 0.95, 0.95, 1))
-                    material.setShininess(110)
+                    material.setSpecular(Vec4(0.85, 0.85, 0.85, 1))
+                    material.setShininess(80)
 
                 elif "tyre_tread" in material_name:
-                    material.setSpecular(Vec4(0.025, 0.025, 0.025, 1))
-                    material.setShininess(5)
+                    material.setSpecular(Vec4(0.04, 0.04, 0.04, 1))
+                    material.setShininess(8)
 
                 elif "misc" in material_name:
-                    material.setSpecular(Vec4(0.85, 0.85, 0.85, 1))
-                    material.setShininess(130)
+                    material.setSpecular(Vec4(0.8, 0.8, 0.8, 1))
+                    material.setShininess(80)
 
                 elif "car_chassis" in material_name:
-                    material.setSpecular(Vec4(0.80, 0.80, 0.80, 1))
-                    material.setShininess(140)
+                    material.setSpecular(Vec4(0.9, 0.9, 0.9, 1))
+                    material.setShininess(100)
 
                 elif "badges" in material_name:
-                    material.setSpecular(Vec4(0.90, 0.90, 0.90, 1))
-                    material.setShininess(130)
+                    material.setSpecular(Vec4(0.9, 0.9, 0.9, 1))
+                    material.setShininess(100)
 
                 else:
                     continue
@@ -102,7 +113,7 @@ class F1Vehicle:
                 geom_node.setGeomState(i, state.addAttrib(MaterialAttrib.make(material)))
                 enhanced_count += 1
 
-        print(f"[Vehicle] Enhanced glossy materials: {enhanced_count}")
+        print(f"[Vehicle] Enhanced materials: {enhanced_count}")
 
     def _setup_wheels(self):
         wheel_parts = {
@@ -194,6 +205,12 @@ class F1Vehicle:
     def set_position(self, x, y, z=0):
         self.position = Vec3(float(x), float(y), float(z))
         self.car.setPos(self.position)
+
+        if hasattr(self, "car_fill_light"):
+            self.car_fill_light.setPos(
+                self.car,
+                0.0, -5.0, 9.0
+            )
 
     def get_position(self):
         return self.position

@@ -39,8 +39,8 @@ class TrackMesh:
         self.road_height = 0.04
         self.columns = 9
         self.tile_length = 20.0
-        self.road_color = (0.30, 0.31, 0.33)
-        self.texture_gain = 1.25
+        self.road_color = (0.34, 0.35, 0.37)
+        self.texture_gain = 1.5
 
     def create(self):
         if self.road is not None:

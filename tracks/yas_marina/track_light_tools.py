@@ -2,7 +2,7 @@ import numpy as np
 from panda3d.core import (CardMaker, GeomNode, GeomVertexReader, GeomVertexWriter, PerspectiveLens, PNMImage, Spotlight, Texture, TransparencyAttrib, Vec3, Vec4, SamplerState,)
 
 class LightField:
-    def __init__(self, poles, color=(1.00, 0.90, 0.75), intensity=3.5, exponent=5.0, r0=40.0, ambient=(0.16, 0.19, 0.27), wall_lambert=0.6,):
+    def __init__(self, poles, color=(1.00, 0.90, 0.75), intensity=3.5, exponent=5.0, r0=40.0, ambient=(0.24, 0.27, 0.35), wall_lambert=0.6,):
 
         self.positions = np.array([p for p, _ in poles], dtype=float)
         targets = np.array([t for _, t in poles], dtype=float)

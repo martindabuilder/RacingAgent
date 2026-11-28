@@ -21,26 +21,9 @@ class TrackEnvironment:
 
         self.stripe_length = 5.0
 
-        self.ground_color = (
-            0.08,
-            0.10,
-            0.14,
-            1.0
-        )
-
-        self.red_color = (
-            0.85,
-            0.035,
-            0.025,
-            1.0
-        )
-
-        self.white_color = (
-            0.90,
-            0.90,
-            0.86,
-            1.0
-        )
+        self.ground_color = (0.08, 0.10, 0.14, 1.0)
+        self.red_color = (0.85, 0.035, 0.025, 1.0)
+        self.white_color = (0.90, 0.90, 0.86, 1.0)
 
     def create(self):
 
@@ -61,16 +44,9 @@ class TrackEnvironment:
         )
 
         vertex_data.setNumRows(len(vertices))
-
-        vertex_writer = GeomVertexWriter(
-            vertex_data,
-            "vertex"
-        )
-
+        vertex_writer = GeomVertexWriter(vertex_data, "vertex")
         color_writer = GeomVertexWriter(
-            vertex_data,
-            "color"
-        )
+        vertex_data, "color")
 
         for vertex, color in zip(vertices, colors):
 

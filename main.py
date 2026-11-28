@@ -24,7 +24,7 @@ from tracks.yas_marina.track_light_tools import bake_vertex_lighting, CarBlobSha
 torch.set_num_threads(1)
 
 PROJECT_DIR = Path(__file__).resolve().parent
-MODEL_PATH = (PROJECT_DIR/ "training/models/checkpoints/ppo_racing_agent_4799808_steps.zip")
+MODEL_PATH = (PROJECT_DIR/ "training/models/checkpoints/ppo_racing_agent_2599896_steps.zip")
 #best checkpoint is training/models/checkpoints/ppo_racing_agent_2599896_steps.zip
 
 SIMULATION_DT = 1.0 / 120.0
@@ -32,9 +32,9 @@ MAX_STEPS_PER_FRAME = 2
 MAX_FRAME_DT = 0.05
 MAX_ACCUMULATOR = SIMULATION_DT * MAX_STEPS_PER_FRAME
 
-CAMERA_DISTANCE = 10.0
-CAMERA_HEIGHT = 3.5
-CAMERA_LOOK_AHEAD = 6.0
+CAMERA_DISTANCE = 11.0 #10.0 by default
+CAMERA_HEIGHT = 3.0 #3.5 by default
+CAMERA_LOOK_AHEAD = 6.0 #6.0 by default
 
 
 class YasMarinaSimulator(ShowBase):
@@ -62,17 +62,18 @@ class YasMarinaSimulator(ShowBase):
             print(f"[HUD] Custom font unavailable: {error}")
 
         ambient_light = AmbientLight("night_ambient")
-        ambient_light.setColor(Vec4(0.22, 0.24, 0.30, 1.0))
+        ambient_light.setColor(Vec4(0.52, 0.53, 0.57, 1.0))
 
-        self.ambient_light_node = (self.render.attachNewNode(ambient_light))
+        self.ambient_light_node = self.render.attachNewNode(ambient_light)
         self.render.setLight(self.ambient_light_node)
 
         moon_light = DirectionalLight("moon_light")
-        moon_light.setColor(Vec4(0.22, 0.25, 0.32, 1.0))
+        moon_light.setColor(Vec4(0.65, 0.68, 0.75, 1.0))
 
-        self.moon_light_node = (self.render.attachNewNode(moon_light))
+        self.moon_light_node = self.render.attachNewNode(moon_light)
         self.moon_light_node.setHpr(35, -55, 0)
         self.render.setLight(self.moon_light_node)
+
         self.filters = None
         self.bloom_enabled = False
 
