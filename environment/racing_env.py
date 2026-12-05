@@ -94,11 +94,7 @@ class RacingEnv(gym.Env):
         self.lap_completion = LapCompletion(track_length=self.track_length, start_progress=float(start_nearest["progress"]),)
 
         # Initialize track limits.
-        self.track_limits = TrackLimits(
-            track=self.track,
-            dt=self.dt,
-            ground_margin=150.0
-        )
+        self.track_limits = TrackLimits(track=self.track, dt=self.dt, ground_margin=150.0)
 
     def _get_position(self):
         return np.array([self.state["x"], self.state["y"]], dtype=np.float64)

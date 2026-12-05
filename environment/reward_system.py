@@ -118,7 +118,6 @@ class RewardSystem:
 
         # 7. Penalize sudden steering changes.
         steering_change = abs(float(current_action[0]) - float(previous_action[0]))
-
         steering_penalty = steering_change * 0.005
 
         # 8. Detect prolonged stopping.
