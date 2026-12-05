@@ -3,7 +3,6 @@ from panda3d.core import (Geom, GeomNode, GeomTriangles, GeomVertexData, GeomVer
 from .track_environment import TrackEnvironment
 from .track_light_tools import bake_vertex_lighting
 
-
 class PolishedEnvironment(TrackEnvironment):
     def __init__(self, render, track, light_field=None, cell=16.0):
         super().__init__(render, track)
@@ -71,20 +70,12 @@ class PolishedEnvironment(TrackEnvironment):
         self.ground = self.render.attachNewNode(node)
         self.ground.setTwoSided(True)
         self.ground.setLightOff()
-
-        print(f"Ground grid created: {nx}x{ny} cells.")
         return self.ground
 
     def create(self):
-
-        print("\nCREATING YAS MARINA ENVIRONMENT (polished)")
-        print("-" * 45)
-
         self.create_ground()
         left, right = self.create_curbs()
 
         if self.light_field is not None:
             bake_vertex_lighting(left, self.light_field, up=True)
             bake_vertex_lighting(right, self.light_field, up=True)
-
-        print("Environment created successfully!")

@@ -107,15 +107,7 @@ class VehiclePhysics:
         self._update_steering(steering, dt)
         drag, downforce = (self._calculate_aerodynamic_forces())
 
-        (
-            front_lateral_force,
-            rear_lateral_force,
-            front_normal,
-            rear_normal
-        ) = self._calculate_tire_forces(
-            self.steering_angle,
-            downforce
-        )
+        (front_lateral_force, rear_lateral_force, front_normal, rear_normal) = self._calculate_tire_forces(self.steering_angle, downforce)
 
         available_engine_force = min(self.max_engine_force, self.max_engine_power / max(self.vx, 5.0))
         engine_force = (throttle * available_engine_force)

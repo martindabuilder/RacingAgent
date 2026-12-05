@@ -60,11 +60,7 @@ class TrackLimits:
         if self.grace_period_multiple_tires < 0.0:
             raise ValueError("Multiple-tire grace period cannot be negative.")
 
-        if min(
-            self.one_tire_penalty_rate,
-            self.multiple_tires_penalty_rate,
-            self.four_tires_penalty_rate,
-        ) < 0.0:
+        if min(self.one_tire_penalty_rate, self.multiple_tires_penalty_rate, self.four_tires_penalty_rate,) < 0.0:
             raise ValueError("Penalty rates cannot be negative.")
 
         self._calculate_world_bounds()
@@ -129,26 +125,10 @@ class TrackLimits:
         half_width = self.tire_width / 2.0
 
         for name, (longitudinal_offset, lateral_direction, wheel_steering,) in axle_data.items():
-
             wheel_heading = heading + wheel_steering
-
-            wheel_forward = np.array([
-                math.cos(wheel_heading),
-                math.sin(wheel_heading),
-            ])
-
-            wheel_lateral = np.array([
-                -math.sin(wheel_heading),
-                math.cos(wheel_heading),
-            ])
-
-            wheel_center = (
-                center
-                + body_forward * longitudinal_offset
-                + body_lateral
-                * lateral_direction
-                * (self.tire_track_width / 2.0)
-            )
+            wheel_forward = np.array([math.cos(wheel_heading), math.sin(wheel_heading),])
+            wheel_lateral = np.array([-math.sin(wheel_heading), math.cos(wheel_heading),])
+            wheel_center = (center + body_forward * longitudinal_offset + body_lateral * lateral_direction * (self.tire_track_width / 2.0))
 
             corners = [
                 wheel_center

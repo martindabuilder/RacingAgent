@@ -9,12 +9,7 @@ class TrackData:
         self.track_name = track_name.lower().strip()
         self.scale = float(scale)
 
-        self.data_dir = (
-            project_root
-            / "assets"
-            / "tracks"
-            / self.track_name
-        )
+        self.data_dir = (project_root / "assets" / "tracks" / self.track_name)
 
         self.centerline_file = None
         self.raceline_file = None
@@ -161,10 +156,7 @@ class TrackData:
                 rows.append(dict(zip(header, values)))
 
         if header is None:
-            raise ValueError(
-                f"Could not find expected columns in {file_path.name}. "
-                f"Expected: {expected_columns}"
-            )
+            raise ValueError(f"Could not find expected columns in {file_path.name}. Expected: {expected_columns}")
 
         if not rows:
             raise ValueError(f"No valid data rows in {file_path.name}.")
@@ -199,9 +191,7 @@ class TrackData:
 
     def _validate(self):
         if len(self.centerline) < 3:
-            raise ValueError(
-                "Centerline needs at least 3 points."
-            )
+            raise ValueError("Centerline needs at least 3 points.")
 
         for point in self.centerline:
             if point["w_tr_right_m"] <= 0.0:

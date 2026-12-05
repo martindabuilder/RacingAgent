@@ -49,7 +49,6 @@ class F1Vehicle:
         self.model.setPos(-center_x, -center_y, -minimum.z)
 
         self._apply_visual_materials()
-        self._setup_wheels()
 
         # Soft fill light for Alpine A480
         car_fill_light = PointLight("car_fill_light")
@@ -115,69 +114,6 @@ class F1Vehicle:
 
         print(f"[Vehicle] Enhanced materials: {enhanced_count}")
 
-    def _setup_wheels(self):
-        wheel_parts = {
-            "front_left": [
-                "LOD_A_WHEEL_mm_wheel.001_3",
-                "LOD_A_TYRE_mm_tyre.001_2"
-            ],
-            "front_right": [
-                "LOD_A_WHEEL_mm_wheel_13",
-                "LOD_A_TYRE_mm_tyre_34"
-            ],
-            "rear_left": [
-                "LOD_A_WHEEL_REAR_mm_wheel.001_1",
-                "LOD_A_TYRE_REAR_mm_tyre.001_4"
-            ],
-            "rear_right": [
-                "LOD_A_WHEEL_REAR_mm_wheel_39",
-                "LOD_A_TYRE_REAR_mm_tyre_12"
-            ]
-        }
-
-        for wheel, node_names in wheel_parts.items():
-            parts = []
-
-            for node_name in node_names:
-                part = self.model.find(f"**/{node_name}")
-
-                if part.isEmpty():
-                    print(f"[Vehicle] Missing wheel component: {node_name}")
-                    continue
-
-                parts.append(part)
-
-            if len(parts) != 2:
-                print(f"[Vehicle] Could not initialize {wheel} wheel.")
-                continue
-
-            wheel_position = parts[0].getPos(self.car)
-            pivot = self.car.attachNewNode(f"{wheel}_pivot")
-            pivot.setPos(self.car, wheel_position)
-            roll_pivot = pivot.attachNewNode(f"{wheel}_roll_pivot")
-
-            for part in parts:
-                if "TYRE" in part.getName():
-                    bounds = part.getTightBounds(self.car)
-                    if bounds is not None:
-                        minimum, maximum = bounds
-                        self.wheel_radius = (maximum.z - minimum.z) / 2.0
-                part.wrtReparentTo(roll_pivot)
-
-            self.wheel_roll_pivots.append(roll_pivot)
-
-            if wheel == "front_left":
-                self.front_left_wheel_pivot = pivot
-                self.front_left_wheel_initial_h = pivot.getH(self.car)
-            elif wheel == "front_right":
-                self.front_right_wheel_pivot = pivot
-                self.front_right_wheel_initial_h = pivot.getH(self.car)
-
-            label = wheel.replace("_", " ").capitalize()
-            print(f"[Vehicle] {label} wheel pivot ready.")
-
-        print(f"[Vehicle] Wheel radius: {self.wheel_radius:.3f} m")
-
     def update_wheel_rotation(self, dt):
         dt = float(dt)
 
@@ -207,10 +143,7 @@ class F1Vehicle:
         self.car.setPos(self.position)
 
         if hasattr(self, "car_fill_light"):
-            self.car_fill_light.setPos(
-                self.car,
-                0.0, -5.0, 9.0
-            )
+            self.car_fill_light.setPos(self.car, 0.0, -5.0, 9.0)
 
     def get_position(self):
         return self.position
@@ -230,6 +163,6 @@ class F1Vehicle:
 
     def get_track_state(self):
         if self.track_geometry is None:
-            raise RuntimeError("TrackGeometry has not been connected to F1Vehicle.")
+            raise RuntimeError("TrackGeometry has not been connected to the vehicle.")
 
         return self.track_geometry.get_track_position([self.position.x, self.position.y, self.position.z])

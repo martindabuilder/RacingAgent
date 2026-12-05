@@ -13,7 +13,7 @@ class TrackBarriers:
 
         self.clearance = 15.0
 
-        self.right_clearance_multiplier = 3.0
+        self.right_clearance_multiplier = 4.5
         self.curb_width = 0.8
 
         self.wall_width = 0.45

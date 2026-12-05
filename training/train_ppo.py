@@ -3,9 +3,13 @@ import shutil
 import time
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import (BaseCallback, CheckpointCallback, CallbackList,)
+from stable_baselines3.common.policies import ActorCriticPolicy
 from stable_baselines3.common.monitor import Monitor
 from environment.racing_env import RacingEnv
 from stable_baselines3.common.vec_env import SubprocVecEnv
+import copy
+import torch
+import torch.nn as nn
 
 TRACK_NAMES = ["yas_marina", "hockenheim", "sochi", "sepang", "monza",]
 
@@ -28,6 +32,68 @@ CHECKPOINTS_DIR.mkdir(parents=True, exist_ok=True)
 LOGS_DIR.mkdir(parents=True, exist_ok=True)
 TENSORBOARD_DIR.mkdir(parents=True, exist_ok=True)
 
+
+class DualCriticMlpPolicy(ActorCriticPolicy):
+
+    def _build(self, lr_schedule):
+        # Build the original Actor and Critic
+        super()._build(lr_schedule)
+
+        # Create a second independent Critic.
+        # It shares the feature extractor, but has its own value MLP.
+        self.value_net2 = nn.Sequential(copy.deepcopy(self.mlp_extractor.value_net), nn.Linear(self.mlp_extractor.latent_dim_vf, 1))
+
+        # Initialize the second Critic's output layer
+        nn.init.orthogonal_(self.value_net2[-1].weight, gain=1.0)
+        nn.init.constant_(self.value_net2[-1].bias, 0.0)
+
+        # Add second Critic parameters to the PPO optimizer
+        self.optimizer.add_param_group({
+            "params": self.value_net2.parameters(),
+            "lr": self.optimizer.param_groups[0]["lr"]
+        })
+
+    def forward(self, obs, deterministic=False):
+        features = self.extract_features(obs)
+        latent_pi, latent_vf = self.mlp_extractor(features)
+        distribution = self._get_action_dist_from_latent(latent_pi)
+        actions = distribution.get_actions(deterministic=deterministic)
+        log_prob = distribution.log_prob(actions)
+
+        # Critic 1
+        value1 = self.value_net(latent_vf)
+
+        # Critic 2
+        value2 = self.value_net2(features)
+
+        # Combined value prediction
+        values = (value1 + value2) / 2.0
+
+        return actions, values, log_prob
+
+    def evaluate_actions(self, obs, actions):
+        features = self.extract_features(obs)
+        latent_pi, latent_vf = self.mlp_extractor(features)
+        distribution = self._get_action_dist_from_latent(latent_pi)
+        log_prob = distribution.log_prob(actions)
+        entropy = distribution.entropy()
+
+        # Both Critic predictions
+        value1 = self.value_net(latent_vf)
+        value2 = self.value_net2(features)
+
+        # Average prediction
+        values = (value1 + value2) / 2.0
+
+        return values, log_prob, entropy
+
+    def predict_values(self, obs):
+        features = self.extract_features(obs)
+        latent_vf = self.mlp_extractor.forward_critic(features)
+        value1 = self.value_net(latent_vf)
+        value2 = self.value_net2(features)
+
+        return (value1 + value2) / 2.0
 
 def format_time(seconds):
     seconds = max(0, int(seconds))
@@ -83,29 +149,16 @@ class TrainingProgressCallback(BaseCallback):
 
 
 def make_env(rank):
-
     def _init():
-
-        env = RacingEnv(
-            track_names=TRACK_NAMES,
-            max_episode_steps=MAX_EPISODE_STEPS,
-            start_speed=0.0,
-        )
-
+        env = RacingEnv(track_names=TRACK_NAMES, max_episode_steps=MAX_EPISODE_STEPS, start_speed=0.0,)
         env = Monitor(env)
-
         return env
 
     return _init
 
 
 def create_training_environment():
-
-    env = SubprocVecEnv(
-        [make_env(i) for i in range(N_ENVS)],
-        start_method="spawn"
-    )
-
+    env = SubprocVecEnv([make_env(i) for i in range(N_ENVS)], start_method="spawn")
     return env
 
 def load_or_create_model(env):
@@ -129,9 +182,9 @@ def load_or_create_model(env):
 
     print("\nNo existing model found.")
     print("Creating a new PPO model...")
-
+      
     model = PPO(
-        policy="MlpPolicy",
+        policy=DualCriticMlpPolicy,
         env=env,
         learning_rate=2.5e-4,
         n_steps=2048,
