@@ -2,7 +2,6 @@
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
-
 from simulation.vehicle_controller import VehicleController
 from environment.track_loader import TrackLoader
 from environment.reward_system import RewardSystem
@@ -13,24 +12,13 @@ from environment.lap_completion import LapCompletion
 class RacingEnv(gym.Env):
     metadata = {"render_modes": []}
 
-    def __init__(
-        self,
-        dt=1.0 / 120.0,
-        max_episode_steps=12000,
-        start_speed=0.0,
-        start_index=1,
-        track=None,
-        track_name="yas_marina",
-        track_names=None,
-    ):
+    def __init__(self, dt=1.0 / 120.0, max_episode_steps=12000, start_speed=0.0, start_index=1, track=None, track_name="yas_marina", track_names=None,):
         super().__init__()
 
         self.dt = float(dt)
         self.max_episode_steps = int(max_episode_steps)
-
         self.start_speed = float(start_speed)
         self.requested_start_index = int(start_index)
-
         self.current_step = 0
         self.total_steps = 0
 
@@ -60,7 +48,6 @@ class RacingEnv(gym.Env):
                 self.track_cache[name] = TrackLoader.load(name)
 
         self.randomize_tracks = len(self.track_names) > 1
-
         self._set_track(self.track_names[0])
         self.controller = VehicleController()
         self.reward_system = RewardSystem(dt=self.dt)
@@ -68,92 +55,43 @@ class RacingEnv(gym.Env):
         self.previous_action = np.zeros(3, dtype=np.float32)
         self.previous_progress = 0.0
         self.current_progress = 0.0
-
-        self.action_space = spaces.Box(
-            low=np.array([-1.0, 0.0, 0.0], dtype=np.float32),
-            high=np.array([1.0, 1.0, 1.0], dtype=np.float32),
-            dtype=np.float32
-        )
-
-        self.observation_space = spaces.Box(
-            low=-1.0,
-            high=1.0,
-            shape=(19,),
-            dtype=np.float32
-        )
+        self.action_space = spaces.Box(low=np.array([-1.0, 0.0, 0.0], dtype=np.float32), high=np.array([1.0, 1.0, 1.0], dtype=np.float32), dtype=np.float32)
+        self.observation_space = spaces.Box(low=-1.0, high=1.0, shape=(19,), dtype=np.float32)
 
     # Configure the selected track.
     def _set_track(self, track_name):
         if track_name not in self.track_cache:
-            raise ValueError(
-                f"Track '{track_name}' is not loaded. Available tracks: {self.track_names}"
-            )
+            raise ValueError(f"Track '{track_name}' is not loaded. Available tracks: {self.track_names}")
 
         self.track_name = track_name
         self.track = self.track_cache[track_name]
-
-        self.track_points = np.asarray(
-            self.track.centerline,
-            dtype=np.float64
-        )
-
-        self.track_length = float(
-            self.track.get_track_length()
-        )
+        self.track_points = np.asarray(self.track.centerline, dtype=np.float64)
+        self.track_length = float(self.track.get_track_length())
 
         self.num_track_points = len(self.track_points)
 
         if self.num_track_points < 2:
-            raise ValueError(
-                "Track must contain at least two points."
-            )
+            raise ValueError("Track must contain at least two points.")
 
-        self.start_index = (
-            self.requested_start_index % self.num_track_points
-        )
+        self.start_index = (self.requested_start_index % self.num_track_points)
 
         # Close the centerline by connecting the last point
         # to the first point.
-        closed_points = np.vstack([
-            self.track_points,
-            self.track_points[0]
-        ])
+        closed_points = np.vstack([self.track_points, self.track_points[0]])
+        segment_vectors = np.diff(closed_points, axis=0)
 
-        segment_vectors = np.diff(
-            closed_points,
-            axis=0
-        )
-
-        self.centerline_segment_lengths = np.linalg.norm(
-            segment_vectors,
-            axis=1
-        )
-
-        self.centerline_cumulative = np.concatenate([
-            [0.0],
-            np.cumsum(self.centerline_segment_lengths)
-        ])
-
-        self.centerline_length = float(
-            self.centerline_cumulative[-1]
-        )
+        self.centerline_segment_lengths = np.linalg.norm(segment_vectors, axis=1)
+        self.centerline_cumulative = np.concatenate([[0.0], np.cumsum(self.centerline_segment_lengths)])
+        self.centerline_length = float(self.centerline_cumulative[-1])
 
         if self.centerline_length <= 0.0:
-            raise ValueError(
-                "Centerline length must be positive."
-            )
+            raise ValueError("Centerline length must be positive.")
 
         # Initialize lap completion.
         start_position = self.track_points[self.start_index]
+        start_nearest = self.track.get_nearest_point(start_position)
 
-        start_nearest = self.track.get_nearest_point(
-            start_position
-        )
-
-        self.lap_completion = LapCompletion(
-            track_length=self.track_length,
-            start_progress=float(start_nearest["progress"]),
-        )
+        self.lap_completion = LapCompletion(track_length=self.track_length, start_progress=float(start_nearest["progress"]),)
 
         # Initialize track limits.
         self.track_limits = TrackLimits(
@@ -163,10 +101,7 @@ class RacingEnv(gym.Env):
         )
 
     def _get_position(self):
-        return np.array(
-            [self.state["x"], self.state["y"]],
-            dtype=np.float64
-        )
+        return np.array([self.state["x"], self.state["y"]], dtype=np.float64)
 
     # Find the nearest point on the track.
     def _get_nearest_track_point(self):
@@ -177,41 +112,17 @@ class RacingEnv(gym.Env):
     def _get_centerline_point_at_progress(self, progress):
         progress = float(progress)
         progress %= self.centerline_length
-
-        index = (
-            np.searchsorted(
-                self.centerline_cumulative,
-                progress,
-                side="right"
-            ) - 1
-        )
-
-        index = min(
-            max(index, 0),
-            self.num_track_points - 1
-        )
-
+        index = (np.searchsorted(self.centerline_cumulative, progress, side="right") - 1)
+        index = min(max(index, 0), self.num_track_points - 1)
         segment_start = self.centerline_cumulative[index]
         segment_length = self.centerline_segment_lengths[index]
 
         if segment_length <= 1e-9:
             return self.track_points[index].copy()
 
-        fraction = (
-            (progress - segment_start) / segment_length
-        )
-
-        next_index = (
-            index + 1
-        ) % self.num_track_points
-
-        point = (
-            self.track_points[index]
-            + fraction * (
-                self.track_points[next_index]
-                - self.track_points[index]
-            )
-        )
+        fraction = ((progress - segment_start) / segment_length)
+        next_index = (index + 1) % self.num_track_points
+        point = (self.track_points[index] + fraction * (self.track_points[next_index] - self.track_points[index]))
 
         return point
 
@@ -219,89 +130,37 @@ class RacingEnv(gym.Env):
         progress = float(progress)
         progress %= self.track_length
 
-        index = (
-            np.searchsorted(
-                self.track.distance,
-                progress,
-                side="right"
-            ) - 1
-        )
+        index = (np.searchsorted(self.track.distance, progress, side="right") - 1)
+        index = min(max(index, 0), self.num_track_points - 1)
+        next_index = (index + 1) % self.num_track_points
 
-        index = min(
-            max(index, 0),
-            self.num_track_points - 1
-        )
-
-        next_index = (
-            index + 1
-        ) % self.num_track_points
-
-        segment_start = float(
-            self.track.distance[index]
-        )
-
-        segment_length = float(
-            self.track.segment_lengths[index]
-        )
+        segment_start = float(self.track.distance[index])
+        segment_length = float(self.track.segment_lengths[index])
 
         if segment_length <= 1e-9:
-            return float(
-                self.track.curvature[index]
-            )
+            return float(self.track.curvature[index])
 
-        fraction = (
-            (progress - segment_start) / segment_length
-        )
-
-        fraction = float(
-            np.clip(fraction, 0.0, 1.0)
-        )
-
-        curvature = (
-            self.track.curvature[index] * (1.0 - fraction)
-            + self.track.curvature[next_index] * fraction
-        )
+        fraction = ((progress - segment_start) / segment_length)
+        fraction = float(np.clip(fraction, 0.0, 1.0))
+        curvature = (self.track.curvature[index] * (1.0 - fraction) + self.track.curvature[next_index] * fraction)
 
         return float(curvature)
 
     def _get_future_curvatures(self, nearest):
-        lookahead_distances = [
-            5.0,
-            10.0,
-            20.0,
-            40.0
-        ]
+        lookahead_distances = [5.0, 10.0, 20.0, 40.0]
 
         future_curvatures = []
 
         for distance in lookahead_distances:
-            target_progress = (
-                float(nearest["progress"]) + distance
-            )
-
-            curvature = self._get_curvature_at_progress(
-                target_progress
-            )
-
-            future_curvatures.append(
-                float(curvature)
-            )
+            target_progress = (float(nearest["progress"]) + distance)
+            curvature = self._get_curvature_at_progress(target_progress)
+            future_curvatures.append(float(curvature))
 
         return future_curvatures
 
-    def _get_relative_lookahead(
-        self,
-        nearest,
-        lookahead_distance
-    ):
-        target_progress = (
-            float(nearest["progress"])
-            + float(lookahead_distance)
-        )
-
-        target_point = self._get_centerline_point_at_progress(
-            target_progress
-        )
+    def _get_relative_lookahead(self, nearest, lookahead_distance):
+        target_progress = (float(nearest["progress"]) + float(lookahead_distance))
+        target_point = self._get_centerline_point_at_progress(target_progress)
 
         vehicle_position = self._get_position()
 
@@ -309,16 +168,8 @@ class RacingEnv(gym.Env):
         dy = target_point[1] - vehicle_position[1]
 
         heading = float(self.state["heading"])
-
-        forward = (
-            np.cos(heading) * dx
-            + np.sin(heading) * dy
-        )
-
-        lateral = (
-            -np.sin(heading) * dx
-            + np.cos(heading) * dy
-        )
+        forward = (np.cos(heading) * dx + np.sin(heading) * dy)
+        lateral = (-np.sin(heading) * dx + np.cos(heading) * dy)
 
         return float(forward), float(lateral)
 
@@ -330,9 +181,7 @@ class RacingEnv(gym.Env):
         lateral_speed = float(self.state["lateral_speed"])
         yaw_rate = float(self.state["yaw_rate"])
         acceleration = float(self.state["acceleration"])
-        lateral_acceleration = float(
-            self.state["lateral_acceleration"]
-        )
+        lateral_acceleration = float(self.state["lateral_acceleration"])
         steering_angle = float(self.state["steering_angle"])
 
         lateral_offset = float(nearest["lateral_offset"])
@@ -340,38 +189,19 @@ class RacingEnv(gym.Env):
         vehicle_heading = float(self.state["heading"])
         track_heading = float(nearest["heading_rad"])
 
-        heading_error = (
-            vehicle_heading - track_heading + np.pi
-        ) % (2.0 * np.pi) - np.pi
+        heading_error = (vehicle_heading - track_heading + np.pi) % (2.0 * np.pi) - np.pi
 
         width_left = float(nearest["width_left"])
         width_right = float(nearest["width_right"])
 
-        lookahead_distances = [
-            5.0,
-            10.0,
-            20.0,
-            40.0
-        ]
-
+        lookahead_distances = [5.0, 10.0, 20.0, 40.0]
         lookahead_values = []
 
         for distance in lookahead_distances:
-            forward, lateral = self._get_relative_lookahead(
-                nearest,
-                distance
-            )
-
+            forward, lateral = self._get_relative_lookahead(nearest, distance)
             normalized_forward = forward / distance
-
-            normalized_lateral = (
-                lateral / max(width_left, width_right, 1.0)
-            )
-
-            lookahead_values.extend([
-                normalized_forward,
-                normalized_lateral
-            ])
+            normalized_lateral = (lateral / max(width_left, width_right, 1.0))
+            lookahead_values.extend([normalized_forward, normalized_lateral])
 
         curvature = float(nearest["curvature"])
 
@@ -395,18 +225,8 @@ class RacingEnv(gym.Env):
             dtype=np.float32
         )
 
-        observation = np.nan_to_num(
-            observation,
-            nan=0.0,
-            posinf=1.0,
-            neginf=-1.0
-        )
-
-        observation = np.clip(
-            observation,
-            -1.0,
-            1.0
-        )
+        observation = np.nan_to_num(observation, nan=0.0, posinf=1.0, neginf=-1.0)
+        observation = np.clip(observation, -1.0, 1.0)
 
         return observation
 
@@ -424,13 +244,8 @@ class RacingEnv(gym.Env):
         return float(delta)
 
     def _is_within_track(self):
-        tire_positions = (
-            self.track_limits._get_tire_positions(self.state)
-        )
-
-        tires_outside = (
-            self.track_limits._check_track_limits(tire_positions)
-        )
+        tire_positions = (self.track_limits._get_tire_positions(self.state))
+        tires_outside = (self.track_limits._check_track_limits(tire_positions))
 
         return len(tires_outside) == 0
 
@@ -444,16 +259,12 @@ class RacingEnv(gym.Env):
 
         if requested_track is not None:
             if requested_track not in self.track_cache:
-                raise ValueError(
-                    f"Track '{requested_track}' is not available. Available tracks: {self.track_names}"
-                )
+                raise ValueError(f"Track '{requested_track}' is not available. Available tracks: {self.track_names}")
 
             selected_track = requested_track
 
         elif self.randomize_tracks:
-            selected_track = self.np_random.choice(
-                self.track_names
-            )
+            selected_track = self.np_random.choice(self.track_names)
 
         else:
             selected_track = self.track_names[0]
@@ -464,10 +275,7 @@ class RacingEnv(gym.Env):
 
         self.current_step = 0
 
-        self.previous_action = np.zeros(
-            3,
-            dtype=np.float32
-        )
+        self.previous_action = np.zeros(3, dtype=np.float32)
 
         self.reward_system.reset()
         self.track_limits.reset()
@@ -475,18 +283,9 @@ class RacingEnv(gym.Env):
 
         start_position = self.track_points[self.start_index]
 
-        next_index = (
-            self.start_index + 1
-        ) % self.num_track_points
-
-        direction = (
-            self.track_points[next_index]
-            - start_position
-        )
-
-        heading = float(
-            np.arctan2(direction[1], direction[0])
-        )
+        next_index = (self.start_index + 1) % self.num_track_points
+        direction = (self.track_points[next_index] - start_position)
+        heading = float(np.arctan2(direction[1], direction[0]))
 
         self.state = self.controller.reset(
             x=float(start_position[0]),
@@ -497,10 +296,7 @@ class RacingEnv(gym.Env):
 
         nearest = self._get_nearest_track_point()
 
-        self.current_progress = float(
-            nearest["progress"]
-        )
-
+        self.current_progress = float(nearest["progress"])
         self.previous_progress = self.current_progress
 
         observation = self._get_observation()
@@ -520,65 +316,36 @@ class RacingEnv(gym.Env):
         self.current_step += 1
         self.total_steps += 1
 
-        action = np.asarray(
-            action,
-            dtype=np.float32
-        )
+        action = np.asarray(action, dtype=np.float32)
 
         if action.shape != (3,):
-            raise ValueError(
-                f"Expected action shape (3,), got {action.shape}"
-            )
+            raise ValueError(f"Expected action shape (3,), got {action.shape}")
 
-        action = np.nan_to_num(
-            action,
-            nan=0.0,
-            posinf=1.0,
-            neginf=-1.0
-        )
-
-        action = np.clip(
-            action,
-            self.action_space.low,
-            self.action_space.high
-        )
+        action = np.nan_to_num(action, nan=0.0, posinf=1.0, neginf=-1.0)
+        action = np.clip(action, self.action_space.low, self.action_space.high)
 
         old_action = self.previous_action.copy()
         old_progress = self.previous_progress
 
-        self.state = self.controller.step(
-            action.tolist(),
-            dt=self.dt
-        )
+        self.state = self.controller.step(action.tolist(), dt=self.dt)
 
         nearest = self._get_nearest_track_point()
+        new_progress = float(nearest["progress"])
 
-        new_progress = float(
-            nearest["progress"]
-        )
-
-        progress_delta = self._calculate_progress_delta(
-            old_progress,
-            new_progress
-        )
+        progress_delta = self._calculate_progress_delta(old_progress, new_progress)
 
         self.current_progress = new_progress
 
         observation = self._get_observation()
 
         # Calculate curvature ahead of the vehicle.
-        future_curvatures = self._get_future_curvatures(
-            nearest
-        )
+        future_curvatures = self._get_future_curvatures(nearest)
 
         terminated = False
         truncated = False
 
         # Check all four tires and the ground boundaries.
-        limits_info = self.track_limits.update(
-            self.state,
-            dt=self.dt
-        )
+        limits_info = self.track_limits.update(self.state, dt=self.dt)
 
         within_track = limits_info["within_track"]
 
@@ -593,13 +360,8 @@ class RacingEnv(gym.Env):
         )
 
         # Apply track limits penalty.
-        track_limit_penalty = float(
-            limits_info["penalty"]
-        )
-
+        track_limit_penalty = float(limits_info["penalty"])
         reward -= track_limit_penalty
-
-        # Leaving the ground plane terminates the episode.
         map_exit_penalty = 0.0
 
         if limits_info["map_exited"]:
@@ -607,11 +369,7 @@ class RacingEnv(gym.Env):
             reward -= map_exit_penalty
             terminated = True
 
-        lap_completed = self.lap_completion.update(
-            previous_progress=old_progress,
-            current_progress=new_progress,
-            progress_delta=progress_delta,
-        )
+        lap_completed = self.lap_completion.update(previous_progress=old_progress, current_progress=new_progress, progress_delta=progress_delta,)
 
         # Reward successful lap completion.
         lap_completion_reward = 0.0
@@ -628,18 +386,9 @@ class RacingEnv(gym.Env):
         self.previous_action = action.copy()
 
         # Store the complete reward breakdown.
-        reward_info["track_limit_penalty"] = float(
-            -track_limit_penalty
-        )
-
-        reward_info["map_exit_penalty"] = float(
-            -map_exit_penalty
-        )
-
-        reward_info["lap_completion_reward"] = float(
-            lap_completion_reward
-        )
-
+        reward_info["track_limit_penalty"] = float( -track_limit_penalty)
+        reward_info["map_exit_penalty"] = float(-map_exit_penalty)
+        reward_info["lap_completion_reward"] = float(lap_completion_reward)
         reward_info["total_reward"] = float(reward)
 
         info = {
@@ -665,13 +414,7 @@ class RacingEnv(gym.Env):
             "future_curvatures": future_curvatures,
         }
 
-        return (
-            observation,
-            float(reward),
-            terminated,
-            truncated,
-            info
-        )
+        return (observation, float(reward), terminated, truncated, info)
 
     def close(self):
         pass
