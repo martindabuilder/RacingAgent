@@ -140,6 +140,7 @@ class TrainingProgressCallback(BaseCallback):
             )
 
             print(f"\rProgress: {progress * 100:6.2f}% | Steps: {current_steps:,}/{self.total_timesteps:,} | Speed: {steps_per_second:.1f} steps/s | Elapsed: {format_time(elapsed)} | Remaining: {format_time(estimated_remaining)}", end="", flush=True)
+            print("\n")
             self.next_report += self.report_frequency
 
         return True
