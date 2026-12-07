@@ -18,14 +18,14 @@ MAX_EPISODE_STEPS = 48000
 MODEL_NAME = "ppo_racing_agent"
 CHECKPOINT_FREQUENCY = 100_000
 PROGRESS_FREQUENCY = 10_000
-RANDOM_SEED = 43
+RANDOM_SEED = 44 #becomes 42, 43 or 44
 N_ENVS = 6
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 TRAINING_DIR = PROJECT_DIR / "training"
-MODELS_DIR = TRAINING_DIR / "models/seed43" #becomes 42, 43 or 44
-CHECKPOINTS_DIR = MODELS_DIR / "checkpoints43" #becomes 42, 43 or 44
-LOGS_DIR = TRAINING_DIR / "logs/logs43" #becomes 42, 43 or 44
+MODELS_DIR = TRAINING_DIR / "models/seed44" #becomes 42, 43 or 44
+CHECKPOINTS_DIR = MODELS_DIR / "checkpoints44" #becomes 42, 43 or 44
+LOGS_DIR = TRAINING_DIR / "logs/logs44" #becomes 42, 43 or 44
 TENSORBOARD_DIR = LOGS_DIR / "tensorboard"
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
 CHECKPOINTS_DIR.mkdir(parents=True, exist_ok=True)

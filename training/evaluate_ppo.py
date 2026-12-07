@@ -12,6 +12,9 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 
 MODELS = {
     "seed_42": PROJECT_DIR / "training/models/seed42/checkpoints42/ppo_racing_agent_6299748_steps.zip",
+    "seed_43": PROJECT_DIR / "training/models/seed42/checkpoints43/ppo_racing_agent_6299748_steps.zip",
+    "seed_44": PROJECT_DIR / "training/models/seed42/checkpoints44/ppo_racing_agent_6299748_steps.zip",
+
 }
 
 EPISODES = 10
