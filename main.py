@@ -24,7 +24,7 @@ from tracks.yas_marina.track_light_tools import bake_vertex_lighting, CarBlobSha
 torch.set_num_threads(1)
 
 PROJECT_DIR = Path(__file__).resolve().parent
-MODEL_PATH = (PROJECT_DIR/ "training/models/seed42/checkpoints/ppo_racing_agent_6299748_steps.zip")
+MODEL_PATH = (PROJECT_DIR/ "training/models/seed42/checkpoints42/ppo_racing_agent_6299748_steps.zip")
 # after updates best model MODEL_PATH = (PROJECT_DIR/ "training/models/seed42/checkpoints/ppo_racing_agent_6299748_steps.zip")
 
 SIMULATION_DT = 1.0 / 120.0

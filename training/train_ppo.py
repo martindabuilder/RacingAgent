@@ -23,9 +23,9 @@ N_ENVS = 6
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 TRAINING_DIR = PROJECT_DIR / "training"
-MODELS_DIR = TRAINING_DIR / "models/seed43"
-CHECKPOINTS_DIR = MODELS_DIR / "checkpoints/checkpoints43"
-LOGS_DIR = TRAINING_DIR / "logs/logs43"
+MODELS_DIR = TRAINING_DIR / "models/seed43" #becomes 42, 43 or 44
+CHECKPOINTS_DIR = MODELS_DIR / "checkpoints43" #becomes 42, 43 or 44
+LOGS_DIR = TRAINING_DIR / "logs/logs43" #becomes 42, 43 or 44
 TENSORBOARD_DIR = LOGS_DIR / "tensorboard"
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
 CHECKPOINTS_DIR.mkdir(parents=True, exist_ok=True)
