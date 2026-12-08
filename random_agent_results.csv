@@ -1,0 +1,11 @@
+episode,reward,steps,success,lap_time,terminated,truncated,lap_completed,within_track,tire_count_outside
+1,-1368.946230960555,12000,0,,False,True,False,True,0
+2,-1367.4496537526709,12000,0,,False,True,False,True,0
+3,-1367.5376833525158,12000,0,,False,True,False,True,0
+4,-1365.6297258858344,12000,0,,False,True,False,True,0
+5,-1368.4526682590865,12000,0,,False,True,False,True,0
+6,-1365.9990815467984,12000,0,,False,True,False,True,0
+7,-1368.4934729494694,12000,0,,False,True,False,True,0
+8,-1374.4844265313056,12000,0,,False,True,False,True,0
+9,-1373.6776806223722,12000,0,,False,True,False,True,0
+10,-1374.2742699724934,12000,0,,False,True,False,True,0
