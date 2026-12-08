@@ -1,0 +1,4 @@
+model,episodes,reward_mean,reward_std,steps_mean,steps_std,success_rate_mean,success_rate_std,successful_laps,lap_time_mean,lap_time_std
+seed_42_final,1,986.7423233913953,,11502.0,,100.0,,1,95.85,
+seed_43_final,1,-118.96051208069798,,12000.0,,0.0,,0,,
+seed_44_final,1,750.7280982676883,,10143.0,,0.0,,0,,
