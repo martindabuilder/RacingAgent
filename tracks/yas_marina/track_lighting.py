@@ -127,14 +127,7 @@ class TrackLighting:
                 self.led_halo_lines.drawTo(cx + tangent[0] * 0.3, cy + tangent[1] * 0.3, top_z)
 
     def create_pole(self, x, y, ground_z, top_z, inward):
-        self.pole_lines.setThickness(3.0)
-        self.pole_lines.setColor(0.10, 0.12, 0.15, 1.0)
-
-        self.pole_lines.moveTo(x, y, ground_z)
-        self.pole_lines.drawTo(x, y, top_z)
-
-        self.pole_lines.moveTo(x, y, top_z)
-        self.pole_lines.drawTo(x + inward[0] * 3.6, y + inward[1] * 3.6, top_z)
+        pass
 
     def _finish_geometry(self):
         pole_node = self.render.attachNewNode(self.pole_lines.create())

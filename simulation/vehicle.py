@@ -35,7 +35,7 @@ class F1Vehicle:
         #if i want to use the lemans hypercar scale should be 0.05
         # 2.0 if i want to use the 2023 RB19, 1.0 if i want to use the w11
         #setH = -270
-        self.model.setScale(0.048) 
+        self.model.setScale(0.045) 
         self.model.setH(-270) 
 
         bounds = self.model.getTightBounds(self.car)
